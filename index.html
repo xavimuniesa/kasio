@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
   /* ============ TEMA PER DEFECTE: PRÉSSEC ============ */
   :root{
@@ -1069,7 +1069,7 @@
   html.zz.zzb-adj .lcd-screen > *, html.zz.zzb-adj #zzBtn{ filter:brightness(var(--zzb, 1)); }
   html.zz.zzb-adj .seg.off{ opacity:calc(1 / var(--zzb, 1)); }
   /* En Zz els segments canvien de cop, com un LCD real: cap animació cada segon */
-  html.zz .seg{ transition:none; }
+  html.zz .seg, html.keep-on .seg{ transition:none; }
   html.zz .zzb-meter.show{ display:flex; }
   .zzb-meter{ position:fixed; top:max(14px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); gap:4px; align-items:center; z-index:60; pointer-events:none; }
   .zzb-meter span{ color:var(--lcd-ink); font:800 13px/1 monospace; margin-right:6px; }
@@ -1754,9 +1754,11 @@ const FESTIUS = {
     '12-06': 'constitucio',
     '12-08': 'immaculada',
     '12-25': 'nadal',
-    '12-26': 'santEsteve'
-    // Els 2 festius locals de Barcelona per al 2027 encara no estaven
-    // publicats a la font oficial en el moment de crear aquesta taula.
+    '12-26': 'santEsteve',
+    '05-17': 'pasquaGranada',
+    '09-24': 'merce'
+    // 15 d'agost i 26 de desembre cauen en diumenge i no es traslladen.
+    // Festius locals confirmats per l'Ajuntament de Barcelona (desembre 2026).
   }
 };
 
@@ -2463,10 +2465,11 @@ function renderWeather(){
   const c = w.current;
   segNumber(document.getElementById('wxTemp'), c.temperature_2m, '°C');
   set('wxDesc', esc((T().wx[wmoKey(c.weather_code)] || '').toUpperCase()));
-  set('wxFeels', `${Math.round(c.apparent_temperature)}°`);
-  set('wxHumid', `${Math.round(c.relative_humidity_2m)}%`);
-  set('wxWind', `${esc(compass(c.wind_direction_10m))} ${Math.round(c.wind_speed_10m)}`);
-  set('wxGust', `${Math.round(c.wind_gusts_10m)}`);
+  const rd = v => Number.isFinite(v) ? Math.round(v) : '--'; // si el servei no dona una dada, «--» en lloc de «NaN»
+  set('wxFeels', `${rd(c.apparent_temperature)}°`);
+  set('wxHumid', `${rd(c.relative_humidity_2m)}%`);
+  set('wxWind', `${esc(compass(c.wind_direction_10m))} ${rd(c.wind_speed_10m)}`);
+  set('wxGust', `${rd(c.wind_gusts_10m)}`);
   const i0 = currentHourIndex(w);
   if(i0 >= 0){
     const rain = w.hourly.precipitation.slice(i0, i0 + 6).reduce((s, x) => s + (x || 0), 0);
@@ -2493,16 +2496,17 @@ function renderAir(){
   segNumber(document.getElementById('aqIndex'), c.european_aqi);
   set('aqLevel', esc(T().aq[lv]));
   bars.forEach((b, i) => b.classList.toggle('on', i <= lv));
-  set('aqPm25', Math.round(c.pm2_5));
-  set('aqPm10', Math.round(c.pm10));
-  set('aqNo2', Math.round(c.nitrogen_dioxide));
-  set('aqO3', Math.round(c.ozone));
+  const rd = v => Number.isFinite(v) ? Math.round(v) : '--';
+  set('aqPm25', rd(c.pm2_5));
+  set('aqPm10', rd(c.pm10));
+  set('aqNo2', rd(c.nitrogen_dioxide));
+  set('aqO3', rd(c.ozone));
 }
 
 async function fetchWeather(lat, lon){
   try{
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
+      `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day` +
       `&hourly=precipitation_probability,precipitation,weather_code,wind_gusts_10m,temperature_2m&forecast_days=2&timezone=auto`;
     const w = await getJSON(url);
     if(!w || !w.current) throw new Error('buit');
@@ -2662,7 +2666,7 @@ function loadHlsLib(){
   if(!hlsLib){
     hlsLib = new Promise((resolve, reject) => {
       const sc = document.createElement('script');
-      sc.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+      sc.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js'; // versió fixa: una actualització no pot trencar la ràdio
       sc.onload = () => (window.Hls ? resolve(window.Hls) : reject(new Error('hls')));
       sc.onerror = () => { hlsLib = null; reject(new Error('hls')); };
       document.head.appendChild(sc);
@@ -3465,6 +3469,7 @@ let keepOn = false;
 try{ keepOn = localStorage.getItem('kasioKeepOn') === '1'; }catch(err){}
 function wakeNeeded(){ return zzOn || keepOn || alarms.some(a => a.on) || tmr.running; }
 function applyKeepOn(){
+  document.documentElement.classList.toggle('keep-on', keepOn);
   const b = document.getElementById('keepBtn');
   if(b){ b.classList.toggle('on', keepOn); b.setAttribute('aria-pressed', String(keepOn)); }
 }
@@ -4313,7 +4318,8 @@ function renderSleep(){
   if(b.textContent !== txt) b.textContent = txt;
   b.classList.toggle('on', !!sleepT.end || sleepT.fading);
   b.classList.toggle('fading', sleepT.fading);
-  b.setAttribute('aria-label', (SLEEP_ARIA[currentLang] || SLEEP_ARIA.ca) + ': ' + (sleepT.end ? SLEEP_STEPS[sleepT.step] + ' min' : 'OFF'));
+  const aria = (SLEEP_ARIA[currentLang] || SLEEP_ARIA.ca) + ': ' + (sleepT.end ? SLEEP_STEPS[sleepT.step] + ' min' : 'OFF');
+  if(b.getAttribute('aria-label') !== aria) b.setAttribute('aria-label', aria);
 }
 function cancelSleepFade(){
   if(!sleepT.fading) return;
@@ -4440,10 +4446,13 @@ function renderZzWx(){
     return;
   }
   const c = w.current;
+  if(!Number.isFinite(c.temperature_2m)){ box.innerHTML = fatDigitSVG('-') + fatDigitSVG('-') + ZZWX_DEG; return; }
   const txt = (Math.round(c.temperature_2m * 10) / 10).toFixed(1);
   box.innerHTML = [...txt].map(ch => ch === '.' ? ZZWX_DOT : fatDigitSVG(ch)).join('') + ZZWX_DEG;
   const hr = new Date().getHours();
-  document.getElementById('zzWxIco').innerHTML = zzWxIcon(c.weather_code, hr < 7 || hr >= 20);
+  // de nit, lluna: segons la posta de sol real (is_day); si no arriba, per l'hora
+  const night = c.is_day === 0 || (c.is_day == null && (hr < 7 || hr >= 20));
+  document.getElementById('zzWxIco').innerHTML = zzWxIcon(c.weather_code, night);
   set('zzWxDesc', (T().wx[wmoKey(c.weather_code)] || '').toUpperCase());
   // màxima i mínima d'avui i probabilitat de pluja de les pròximes 12 hores
   let more = '';

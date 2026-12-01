@@ -1,7 +1,8 @@
 {
   "name": "Kasio",
   "short_name": "Kasio",
-  "description": "Rellotge digital Kasio: hora, data, calendari, meteo i RAC1 en directe.",
+  "description": "Rellotge digital Kasio: hora, data, calendari amb festius, alarmes, crono, temps, qualitat de l'aire, ràdio i notícies.",
+  "lang": "ca",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

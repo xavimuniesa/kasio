@@ -12,7 +12,7 @@
    Ha d'anar a la mateixa carpeta que index.html. No cal canviar-hi res quan
    s'actualitza l'index; CACHE només s'ha de canviar si es canvia aquest fitxer
    i es vol llençar tot el que hi havia desat. */
-const CACHE = 'kasio-v1';
+const CACHE = 'kasio-v2'; // v2: la tipografia es demana amb CORS; es llença la còpia opaca antiga
 const SHELL = ['./', 'index.html', 'manifest.webmanifest'];
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 const PAGE_TIMEOUT_MS = 4000;
